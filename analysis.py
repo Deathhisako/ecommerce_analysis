@@ -30,8 +30,8 @@ plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "sans-serif"]
 plt.rcParams["axes.unicode_minus"] = False   # 正常显示负号
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(BASE, "data")
-OUT = os.path.join(BASE, "output")
+DATA = os.path.join(BASE, "源数据")        # 8 张原始表所在目录
+OUT = os.path.join(BASE, "输出可视化")      # 图表输出目录
 os.makedirs(OUT, exist_ok=True)
 
 # =========================================================
@@ -207,16 +207,50 @@ def rfm_analysis(orders, items):
     print(f"  高价值用户贡献销售额：R${hv_rev/1e6:.1f}M "
           f"（占全部 {rfm['monetary'].sum()/1e6:.1f}M 的 {hv_rev/rfm['monetary'].sum()*100:.1f}%）")
 
-    # 散点图：横轴 = 购买频率，纵轴 = 累计消费，颜色 = 是否高价值
-    plt.figure(figsize=(11, 6))
+    # ================= 图3：RFM 用户分群（已修复） =================
+    # 修复说明：
+    #   1) F（购买次数）用的是「原始真实购买次数」，并未做归一化。
+    #      经检查：98,666 位客户全部只购买了 1 次（Olist 数据集特性：多数客户只下一单），
+    #      因此 F 维度没有任何区分度，不能再把 F 作为散点图横轴（否则所有点挤成一条竖线）。
+    #   2) 高价值用户实际由 R（最近购买，越小越活跃）和 M（累计消费）决定，
+    #      所以图3 改为：左 = F 分布（证明无区分度）+ 右 = R × M 散点（log y + 抖动 + 透明度）。
+    n_freq = rfm["freq"].nunique()
+    print(f"  购买次数 F 的唯一取值数：{n_freq}（全部取值：{sorted(rfm['freq'].unique())[:10]}）")
+    if n_freq <= 1:
+        print("  [注意] F 维度无区分度：所有客户都只购买了 1 次，F 无法区分客户。")
+        print("  [注意] 高价值用户实际由 R（最近购买）和 M（累计消费）决定，图3 改用 R × M 展示。")
+
+    fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+
+    # 左面板：F 购买次数分布 —— 直观证明 F 无区分度
+    freq_counts = rfm["freq"].value_counts().sort_index()
+    sns.barplot(x=freq_counts.index, y=freq_counts.values, ax=axes[0], color="#4C72B0")
+    axes[0].set_title("（a）购买次数 F 分布：所有客户均只购买 1 次", fontsize=12)
+    axes[0].set_xlabel("购买次数 F")
+    axes[0].set_ylabel("客户数")
+    axes[0].set_ylim(0, freq_counts.values.max() * 1.15)
+    axes[0].annotate(f"{len(rfm):,} 位客户\n全部 F = 1",
+                     xy=(0, freq_counts.values[0]),
+                     xytext=(0.25, freq_counts.values[0] * 0.85),
+                     arrowprops=dict(arrowstyle="->"), fontsize=10)
+
+    # 右面板：R × M 散点 —— log y 轴处理长尾 + 抖动防重叠 + 透明度
     sample = rfm.sample(min(8000, len(rfm)), random_state=42)  # 抽 8000 个点防止拥挤
-    sns.scatterplot(data=sample, x="freq", y="monetary",
-                    hue="is_high_value", palette={True: "red", False: "gray"}, alpha=0.6)
-    plt.title("图3：用户 RFM 分布（红=高价值用户）")
-    plt.xlabel("购买次数 F")
-    plt.ylabel("累计消费 M（雷亚尔）")
-    plt.legend(title="高价值")
-    plt.tight_layout()
+    rng = np.random.default_rng(42)
+    plot_df = sample[["recency", "monetary", "is_high_value"]].copy()
+    # R 是整数天数，加轻微抖动避免重叠成线；M 用 log 轴
+    plot_df["recency_jitter"] = plot_df["recency"] + rng.uniform(-3, 3, size=len(plot_df))
+    sns.scatterplot(data=plot_df, x="recency_jitter", y="monetary",
+                    hue="is_high_value", palette={True: "red", False: "gray"},
+                    alpha=0.35, s=12, ax=axes[1])
+    axes[1].set_yscale("log")
+    axes[1].set_title("（b）R（最近购买）× M（累计消费），红 = 高价值", fontsize=12)
+    axes[1].set_xlabel("最近购买距今 R（天，越小越活跃）")
+    axes[1].set_ylabel("累计消费 M（雷亚尔，log 轴）")
+    axes[1].legend(title="高价值")
+
+    fig.suptitle("图3：用户 RFM 分群 —— F 无区分度，重点看 R 和 M", fontsize=15)
+    plt.tight_layout(rect=[0, 0, 1, 0.95])
     p = os.path.join(OUT, "03_RFM用户分群.png")
     plt.savefig(p, dpi=150)
     plt.close()
@@ -272,5 +306,5 @@ if __name__ == "__main__":
     delivery_review(orders, reviews)
 
     print("\n" + "=" * 60)
-    print("✅ 全部分析完成！图表已保存到 output/ 文件夹")
+    print("✅ 全部分析完成！图表已保存到 输出可视化/ 文件夹")
     print("=" * 60)

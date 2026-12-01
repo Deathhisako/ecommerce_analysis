@@ -4,7 +4,7 @@ import ast, json, os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(BASE, "analysis.py")
-OUT = os.path.join(BASE, "notebook", "analysis.ipynb")
+OUT = os.path.join(BASE, "笔记本", "analysis.ipynb")
 
 src = open(SRC, encoding="utf-8").read()
 tree = ast.parse(src)
@@ -34,9 +34,9 @@ cells.append(md(
     "# 电商平台销售数据分析（Olist）\n"
     "> 第一个数据分析项目 · 项目驱动 + AI 辅助\n"
     ">\n"
-    "> 数据：`data/*.csv`（Olist 巴西电商公开数据集）\n"
+    "> 数据：`源数据/*.csv`（Olist 巴西电商公开数据集）\n"
     "> 流程：读数据 → 清洗合并 → 销售趋势 → 品类分析 → RFM 用户分群 → 配送与评价\n"
-    "> 输出：`output/*.png`（4 张图）\n"
+    "> 输出：`输出可视化/*.png`（4 张图）\n"
 ))
 cells.append(code(top_code))
 
@@ -64,7 +64,7 @@ run = (
     "category_analysis(df)\n"
     "rfm_analysis(orders, items)\n"
     "delivery_review(orders, reviews)\n"
-    "print('完成！图表已保存到 output/')"
+    "print('完成！图表已保存到 输出可视化/')"
 )
 cells.append(code(run))
 

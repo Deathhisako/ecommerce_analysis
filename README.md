@@ -22,7 +22,7 @@ ecommerce_project/
 ├── make_notebook.py       # 由 analysis.py 生成 ipynb 的小工具
 ├── REPORT.md              # 分析报告（结论与建议）
 ├── README.md              # 本文件
-├── data/                  # 8 张原始数据表（来自 Olist）
+├── 源数据/                # 8 张原始数据表（来自 Olist）
 │   ├── olist_orders_dataset.csv
 │   ├── olist_order_items_dataset.csv
 │   ├── olist_customers_dataset.csv
@@ -31,9 +31,9 @@ ecommerce_project/
 │   ├── olist_order_payments_dataset.csv
 │   ├── olist_order_reviews_dataset.csv
 │   └── product_category_name_translation.csv
-├── notebook/
+├── 笔记本/
 │   └── analysis.ipynb     # Jupyter Notebook 版本
-└── output/                # 分析结果图表
+└── 输出可视化/            # 分析结果图表
     ├── 01_月度销售趋势.png
     ├── 02_品类销售Top10.png
     ├── 03_RFM用户分群.png
@@ -46,10 +46,10 @@ ecommerce_project/
 # 1. 安装依赖
 pip install pandas matplotlib seaborn
 
-# 2. 运行完整分析（生成图表到 output/）
+# 2. 运行完整分析（生成图表到 输出可视化/）
 python analysis.py
 
-# 3. 或使用 Notebook 版：jupyter notebook notebook/analysis.ipynb
+# 3. 或使用 Notebook 版：jupyter notebook 笔记本/analysis.ipynb
 ```
 
 ## 🔍 分析流程（每一步做什么）
