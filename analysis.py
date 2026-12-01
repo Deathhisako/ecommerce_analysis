@@ -188,12 +188,16 @@ def rfm_analysis(orders, items):
     ).reset_index()
     rfm["recency"] = (ref_date - rfm["last_purchase"]).dt.days  # 距今天数
 
-    # 用中位数切分高/低（业务里常用，简单直观）
-    r_med = rfm["recency"].median()
+    # R/M 阈值：
+    #   R —— 业务化「活跃窗口」：最近 R_ACTIVE_DAYS 天内购买过才算活跃（高）。
+    #        用固定业务阈值（100 天）替代统计中位数切分，更贴近「近期活跃 = 高价值」的运营直觉。
+    #   M —— 用中位数切分（累计消费超过一半客户即算高消费）。
+    #   F —— 所有客户都只购买 1 次（无区分度），故不参与高价值判定。
+    R_ACTIVE_DAYS = 100          # 最近 100 天内购买过 = 活跃（业务阈值）
     f_med = rfm["freq"].median()
     m_med = rfm["monetary"].median()
 
-    rfm["R"] = np.where(rfm["recency"] <= r_med, "高", "低")   # R 越小越好
+    rfm["R"] = np.where(rfm["recency"] <= R_ACTIVE_DAYS, "高", "低")  # R 越小越好
     rfm["F"] = np.where(rfm["freq"] >= f_med, "高", "低")
     rfm["M"] = np.where(rfm["monetary"] >= m_med, "高", "低")
     # 高价值 = R 高（近期活跃）+ F 高（频繁）+ M 高（消费多）
@@ -201,6 +205,7 @@ def rfm_analysis(orders, items):
     rfm["is_high_value"] = (rfm["segment"] == "高高高")
 
     print(f"  客户总数：{len(rfm):,}")
+    print(f"  高价值判定：R ≤ {R_ACTIVE_DAYS} 天（最近活跃）+ M ≥ {m_med:.1f} 雷亚尔（高消费，中位数）")
     print(f"  高价值用户数：{rfm['is_high_value'].sum():,} "
           f"（占 {rfm['is_high_value'].mean()*100:.1f}%）")
     hv_rev = rfm.loc[rfm["is_high_value"], "monetary"].sum()
@@ -247,9 +252,13 @@ def rfm_analysis(orders, items):
     axes[1].set_title("（b）R（最近购买）× M（累计消费），红 = 高价值", fontsize=12)
     axes[1].set_xlabel("最近购买距今 R（天，越小越活跃）")
     axes[1].set_ylabel("累计消费 M（雷亚尔，log 轴）")
+    # 高价值边界：R ≤ 100 天（活跃窗口）——红色高价值用户应集中在竖线左侧
+    axes[1].axvline(R_ACTIVE_DAYS, color="red", linestyle="--", linewidth=1.2)
+    axes[1].text(R_ACTIVE_DAYS + 6, axes[1].get_ylim()[1],
+                 f"R={R_ACTIVE_DAYS}天", color="red", fontsize=9, va="top")
     axes[1].legend(title="高价值")
 
-    fig.suptitle("图3：用户 RFM 分群 —— F 无区分度，重点看 R 和 M", fontsize=15)
+    fig.suptitle(f"图3：用户 RFM 分群 —— 高价值 = R ≤ {R_ACTIVE_DAYS} 天（近期活跃）× M 高消费", fontsize=15)
     plt.tight_layout(rect=[0, 0, 1, 0.95])
     p = os.path.join(OUT, "03_RFM用户分群.png")
     plt.savefig(p, dpi=150)
